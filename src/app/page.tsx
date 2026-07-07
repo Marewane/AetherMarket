@@ -29,7 +29,7 @@ import Footer from '@/components/Footer';
 import { useMarketplace } from '@/context/MarketplaceContext';
 
 export default function Home() {
-  const { products, addToCart } = useMarketplace();
+  const { products, addToCart, userListings, incrementClicks } = useMarketplace();
   const [searchQuery, setSearchQuery] = useState('');
   const router = useRouter();
 
@@ -46,13 +46,21 @@ export default function Home() {
   };
 
   const categories = [
-    { name: 'Electronics', count: 120, gradient: 'from-blue-50 to-indigo-50/40', icon: <DevicesIcon className="text-blue-600" sx={{ fontSize: 32 }} /> },
-    { name: 'Digital Art', count: 42, gradient: 'from-pink-50 to-purple-50/40', icon: <PaletteIcon className="text-pink-600" sx={{ fontSize: 32 }} /> },
-    { name: 'Apparel', count: 85, gradient: 'from-emerald-50 to-teal-50/40', icon: <CheckroomIcon className="text-emerald-600" sx={{ fontSize: 32 }} /> },
-    { name: 'Furniture', count: 29, gradient: 'from-amber-50 to-orange-50/40', icon: <ChairIcon className="text-amber-600" sx={{ fontSize: 32 }} /> },
-    { name: 'Collectibles', count: 56, gradient: 'from-violet-50 to-purple-50/40', icon: <CollectiblesIcon className="text-violet-600" sx={{ fontSize: 32 }} /> },
-    { name: 'Books', count: 94, gradient: 'from-cyan-50 to-teal-50/40', icon: <BooksIcon className="text-cyan-600" sx={{ fontSize: 32 }} /> }
-  ];
+    { name: 'Electronics', gradient: 'from-blue-50 to-indigo-50/40', icon: <DevicesIcon className="text-blue-600" sx={{ fontSize: 32 }} /> },
+    { name: 'Digital Art', gradient: 'from-pink-50 to-purple-50/40', icon: <PaletteIcon className="text-pink-600" sx={{ fontSize: 32 }} /> },
+    { name: 'Apparel', gradient: 'from-emerald-50 to-teal-50/40', icon: <CheckroomIcon className="text-emerald-600" sx={{ fontSize: 32 }} /> },
+    { name: 'Furniture', gradient: 'from-amber-50 to-orange-50/40', icon: <ChairIcon className="text-amber-600" sx={{ fontSize: 32 }} /> },
+    { name: 'Collectibles', gradient: 'from-violet-50 to-purple-50/40', icon: <CollectiblesIcon className="text-violet-600" sx={{ fontSize: 32 }} /> },
+    { name: 'Books', gradient: 'from-cyan-50 to-teal-50/40', icon: <BooksIcon className="text-cyan-600" sx={{ fontSize: 32 }} /> }
+  ].map(cat => ({
+    ...cat,
+    count: products.filter(p => p.category === cat.name).length
+  }));
+
+  const totalViews = userListings.reduce((sum, item) => sum + item.views, 0);
+  const totalClicks = userListings.reduce((sum, item) => sum + item.clicks, 0);
+  const conversionRate = totalViews > 0 ? ((totalClicks / totalViews) * 100).toFixed(1) : '0.0';
+  const totalEarnings = userListings.reduce((sum, item) => sum + (item.price * (item.salesCount || 0)), 0);
 
   return (
     <div className="flex flex-col min-h-screen bg-slate-50 text-slate-800">
@@ -172,7 +180,7 @@ export default function Home() {
               >
                 {/* Image */}
                 <div className="relative overflow-hidden aspect-[4/3] bg-slate-100">
-                  <Link href={`/product/${product.id}`}>
+                  <Link href={`/product/${product.id}`} onClick={() => incrementClicks(product.id)}>
                     <CardMedia
                       component="img"
                       image={product.imageUrl}
@@ -191,7 +199,7 @@ export default function Home() {
                     {product.category}
                   </span>
                   
-                  <Link href={`/product/${product.id}`} className="hover:text-brand-violet transition-colors">
+                  <Link href={`/product/${product.id}`} onClick={() => incrementClicks(product.id)} className="hover:text-brand-violet transition-colors">
                     <Typography className="font-bold text-slate-800 text-base line-clamp-1">
                       {product.title}
                     </Typography>
@@ -277,19 +285,19 @@ export default function Home() {
                 <div className="grid grid-cols-3 gap-4">
                   <div className="bg-slate-50 p-4 border border-slate-100 rounded-xl text-center">
                     <p className="text-slate-400 text-[10px] font-semibold uppercase">Earnings</p>
-                    <p className="text-gradient font-black text-lg mt-1">$2,439</p>
+                    <p className="text-gradient font-black text-lg mt-1">${totalEarnings.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                   </div>
                   <div className="bg-slate-50 p-4 border border-slate-100 rounded-xl text-center">
                     <p className="text-slate-400 text-[10px] font-semibold uppercase">Views</p>
-                    <p className="text-slate-700 font-bold text-lg mt-1">1,824</p>
+                    <p className="text-slate-700 font-bold text-lg mt-1">{totalViews.toLocaleString('en-US')}</p>
                   </div>
                   <div className="bg-slate-50 p-4 border border-slate-100 rounded-xl text-center">
                     <p className="text-slate-400 text-[10px] font-semibold uppercase">Conversion</p>
-                    <p className="text-slate-700 font-bold text-lg mt-1">4.2%</p>
+                    <p className="text-slate-700 font-bold text-lg mt-1">{conversionRate}%</p>
                   </div>
                 </div>
                 <div className="text-center text-xs text-slate-400 italic mt-2">
-                  "Seeded mock activity data based on your dashboard metrics."
+                  "Live activity data based on your dashboard metrics."
                 </div>
               </div>
             </div>

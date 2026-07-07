@@ -29,7 +29,7 @@ import Footer from '@/components/Footer';
 import { useMarketplace } from '@/context/MarketplaceContext';
 
 export default function CartPage() {
-  const { cart, removeFromCart, updateCartQuantity, clearCart } = useMarketplace();
+  const { cart, removeFromCart, updateCartQuantity, checkoutCart } = useMarketplace();
   const [activeStep, setActiveStep] = useState(0);
   
   // Shipping details state
@@ -74,7 +74,7 @@ export default function CartPage() {
       // Success - Place Order
       const randomOrder = `AETHER-${Math.floor(100000 + Math.random() * 900000)}`;
       setMockOrderNumber(randomOrder);
-      clearCart();
+      checkoutCart();
     }
     setFormError('');
     setActiveStep(prev => prev + 1);

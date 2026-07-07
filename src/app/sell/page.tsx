@@ -51,18 +51,31 @@ const PRESET_IMAGES = [
   { label: 'Camera', url: 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=800&auto=format&fit=crop&q=80' }
 ];
 
-function ModernBarChart({ themeMode }: { themeMode: 'light' | 'dark' }) {
+function ModernBarChart({ 
+  themeMode, 
+  totalViews, 
+  totalClicks 
+}: { 
+  themeMode: 'light' | 'dark'; 
+  totalViews: number; 
+  totalClicks: number; 
+}) {
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
 
+  const hasData = totalViews > 0;
+  
   const chartData = [
-    { day: 'Mon', views: 120, clicks: 15 },
-    { day: 'Tue', views: 180, clicks: 24 },
-    { day: 'Wed', views: 150, clicks: 18 },
-    { day: 'Thu', views: 290, clicks: 42 },
-    { day: 'Fri', views: 380, clicks: 58 },
-    { day: 'Sat', views: 320, clicks: 48 },
-    { day: 'Sun', views: 490, clicks: 76 }
+    { day: 'Mon', views: hasData ? Math.round(totalViews * 0.08) : 0, clicks: hasData ? Math.round(totalClicks * 0.08) : 0 },
+    { day: 'Tue', views: hasData ? Math.round(totalViews * 0.12) : 0, clicks: hasData ? Math.round(totalClicks * 0.12) : 0 },
+    { day: 'Wed', views: hasData ? Math.round(totalViews * 0.10) : 0, clicks: hasData ? Math.round(totalClicks * 0.10) : 0 },
+    { day: 'Thu', views: hasData ? Math.round(totalViews * 0.18) : 0, clicks: hasData ? Math.round(totalClicks * 0.18) : 0 },
+    { day: 'Fri', views: hasData ? Math.round(totalViews * 0.24) : 0, clicks: hasData ? Math.round(totalClicks * 0.24) : 0 },
+    { day: 'Sat', views: hasData ? Math.round(totalViews * 0.16) : 0, clicks: hasData ? Math.round(totalClicks * 0.16) : 0 },
+    { day: 'Sun', views: hasData ? Math.round(totalViews * 0.12) : 0, clicks: hasData ? Math.round(totalClicks * 0.12) : 0 }
   ];
+
+  const maxDayViews = Math.max(...chartData.map(d => d.views), 100);
+  const scale = 140 / maxDayViews;
 
   return (
     <div className={`p-6 rounded-3xl border transition-all duration-300 ${
@@ -77,7 +90,7 @@ function ModernBarChart({ themeMode }: { themeMode: 'light' | 'dark' }) {
           Report Live
         </span>
       </div>
-
+ 
       <div className="relative w-full h-[220px]">
         {/* Hover statistics popup */}
         {hoveredBar !== null && (
@@ -100,21 +113,21 @@ function ModernBarChart({ themeMode }: { themeMode: 'light' | 'dark' }) {
             </div>
           </div>
         )}
-
+ 
         <svg className="w-full h-full" viewBox="0 0 600 220" preserveAspectRatio="none">
           {/* Horizontal lines */}
           <line x1="40" y1="20" x2="570" y2="20" stroke={themeMode === 'dark' ? '#232c45' : '#f1f5f9'} strokeWidth="1" strokeDasharray="3 3" />
           <line x1="40" y1="70" x2="570" y2="70" stroke={themeMode === 'dark' ? '#232c45' : '#f1f5f9'} strokeWidth="1" strokeDasharray="3 3" />
           <line x1="40" y1="120" x2="570" y2="120" stroke={themeMode === 'dark' ? '#232c45' : '#f1f5f9'} strokeWidth="1" strokeDasharray="3 3" />
           <line x1="40" y1="170" x2="570" y2="170" stroke={themeMode === 'dark' ? '#334155' : '#cbd5e1'} strokeWidth="1.5" />
-
+ 
           {/* Bar rendering */}
           {chartData.map((d, idx) => {
-            const barHeight = (d.views / 500) * 140;
+            const barHeight = d.views * scale;
             const x = 50 + (idx * 75);
             const y = 170 - barHeight;
             const width = 30;
-
+ 
             return (
               <g key={idx}>
                 {/* Glow Filter behind the hovered bar */}
@@ -143,7 +156,7 @@ function ModernBarChart({ themeMode }: { themeMode: 'light' | 'dark' }) {
                   className="transition-opacity"
                   style={{ opacity: hoveredBar === idx ? 1 : 0 }}
                 />
-
+ 
                 {/* X Axis Labels */}
                 <text
                   x={x + width / 2}
@@ -155,7 +168,7 @@ function ModernBarChart({ themeMode }: { themeMode: 'light' | 'dark' }) {
                 >
                   {d.day}
                 </text>
-
+ 
                 {/* Invisible hover trigger zone */}
                 <rect
                   x={x - 20}
@@ -205,7 +218,7 @@ export default function SellPage() {
   const activeCount = userListings.length;
   const totalViews = userListings.reduce((sum, item) => sum + item.views, 0);
   const totalClicks = userListings.reduce((sum, item) => sum + item.clicks, 0);
-  const mockEarnings = userListings.reduce((sum, item) => sum + (item.price * Math.floor(Math.random() * 2)), 0) + 120.00;
+  const totalEarnings = userListings.reduce((sum, item) => sum + (item.price * (item.salesCount || 0)), 0);
 
   const handlePresetSelect = (url: string) => {
     setImageUrl(url);
@@ -314,11 +327,11 @@ export default function SellPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                   <Card className="bg-white border border-slate-200 p-6 flex flex-col justify-between shadow-sm rounded-2xl">
                     <div className="flex justify-between items-start text-slate-400">
-                      <span className="text-[10px] font-bold uppercase tracking-wider">Total Sales (Mock)</span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider">Total Sales</span>
                       <CashIcon className="text-brand-violet" />
                     </div>
                     <div className="mt-4">
-                      <span className="text-2xl font-black text-slate-900">${mockEarnings.toFixed(2)}</span>
+                      <span className="text-2xl font-black text-slate-900">${totalEarnings.toFixed(2)}</span>
                       <p className="text-xs text-brand-emerald mt-1 font-semibold">100% Payout Rate</p>
                     </div>
                   </Card>
@@ -360,7 +373,11 @@ export default function SellPage() {
                 </div>
 
                 {/* SVG Bar Chart */}
-                <ModernBarChart themeMode={themeMode} />
+                <ModernBarChart 
+                  themeMode={themeMode} 
+                  totalViews={totalViews} 
+                  totalClicks={totalClicks} 
+                />
 
                 {/* Leaderboards */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">

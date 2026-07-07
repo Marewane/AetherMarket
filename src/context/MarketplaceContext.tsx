@@ -18,6 +18,7 @@ export interface Product {
   views: number;
   clicks: number;
   isUserListing?: boolean;
+  salesCount?: number;
 }
 
 export interface CartItem {
@@ -37,12 +38,13 @@ interface MarketplaceContextType {
   userListings: Product[];
   user: User | null;
   themeMode: 'light' | 'dark';
-  addProduct: (product: Omit<Product, 'id' | 'rating' | 'reviewsCount' | 'sellerName' | 'sellerRating' | 'dateAdded' | 'views' | 'clicks' | 'isUserListing'>) => void;
+  addProduct: (product: Omit<Product, 'id' | 'rating' | 'reviewsCount' | 'sellerName' | 'sellerRating' | 'dateAdded' | 'views' | 'clicks' | 'isUserListing' | 'salesCount'>) => void;
   deleteProduct: (id: string) => void;
   addToCart: (product: Product, quantity?: number) => void;
   removeFromCart: (productId: string) => void;
   updateCartQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
+  checkoutCart: () => void;
   incrementViews: (productId: string) => void;
   incrementClicks: (productId: string) => void;
   toggleThemeMode: () => void;
@@ -173,11 +175,13 @@ const defaultProducts: Product[] = [
     condition: 'New',
     rating: 4.6,
     reviewsCount: 71,
-    sellerName: 'Aether Labs',
+    sellerName: 'You (Aether Seller)',
     sellerRating: 4.8,
     dateAdded: '2026-07-06',
     views: 1150,
-    clicks: 290
+    clicks: 290,
+    isUserListing: true,
+    salesCount: 4
   },
   {
     id: 'prod-9',
@@ -205,11 +209,13 @@ const defaultProducts: Product[] = [
     condition: 'New',
     rating: 4.8,
     reviewsCount: 33,
-    sellerName: 'Spacetech Design',
+    sellerName: 'You (Aether Seller)',
     sellerRating: 4.5,
     dateAdded: '2026-07-06',
     views: 450,
-    clicks: 72
+    clicks: 72,
+    isUserListing: true,
+    salesCount: 3
   },
   {
     id: 'prod-11',
@@ -456,18 +462,23 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
       const storedUser = localStorage.getItem('aether_user');
       const storedTheme = localStorage.getItem('aether_theme');
 
+      let currentProducts = defaultProducts;
       if (storedProducts) {
         const parsed = JSON.parse(storedProducts);
-        // Force refresh if they have older seeded data
-        if (parsed.length < 20) {
+        // Force refresh if they have older seeded data, or if migration is needed to add salesCount
+        const needsMigration = parsed.length < 20 || !parsed.some((p: any) => p.salesCount !== undefined);
+        if (needsMigration) {
           setProducts(defaultProducts);
           localStorage.setItem('aether_products', JSON.stringify(defaultProducts));
+          currentProducts = defaultProducts;
         } else {
           setProducts(parsed);
+          currentProducts = parsed;
         }
       } else {
         setProducts(defaultProducts);
         localStorage.setItem('aether_products', JSON.stringify(defaultProducts));
+        currentProducts = defaultProducts;
       }
 
       if (storedCart) {
@@ -475,7 +486,19 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
       }
 
       if (storedListings) {
-        setUserListings(JSON.parse(storedListings));
+        const parsedListings = JSON.parse(storedListings);
+        const needsMigration = parsedListings.length > 0 && !parsedListings.some((p: any) => p.salesCount !== undefined);
+        if (needsMigration) {
+          const initialUserListings = currentProducts.filter(p => p.isUserListing);
+          setUserListings(initialUserListings);
+          localStorage.setItem('aether_listings', JSON.stringify(initialUserListings));
+        } else {
+          setUserListings(parsedListings);
+        }
+      } else {
+        const initialUserListings = currentProducts.filter(p => p.isUserListing);
+        setUserListings(initialUserListings);
+        localStorage.setItem('aether_listings', JSON.stringify(initialUserListings));
       }
 
       if (storedUser) {
@@ -522,7 +545,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     localStorage.setItem('aether_theme', themeMode);
   }, [themeMode, isLoaded]);
 
-  const addProduct = (newProd: Omit<Product, 'id' | 'rating' | 'reviewsCount' | 'sellerName' | 'sellerRating' | 'dateAdded' | 'views' | 'clicks' | 'isUserListing'>) => {
+  const addProduct = (newProd: Omit<Product, 'id' | 'rating' | 'reviewsCount' | 'sellerName' | 'sellerRating' | 'dateAdded' | 'views' | 'clicks' | 'isUserListing' | 'salesCount'>) => {
     const freshProduct: Product = {
       ...newProd,
       id: `user-prod-${Date.now()}`,
@@ -533,7 +556,8 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
       dateAdded: new Date().toISOString().split('T')[0],
       views: 0,
       clicks: 0,
-      isUserListing: true
+      isUserListing: true,
+      salesCount: 0
     };
 
     setProducts(prev => [freshProduct, ...prev]);
@@ -579,6 +603,30 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
 
   const clearCart = () => {
+    setCart([]);
+  };
+
+  const checkoutCart = () => {
+    setProducts(prev =>
+      prev.map(p => {
+        const cartItem = cart.find(item => item.product.id === p.id);
+        if (cartItem) {
+          const currentSales = p.salesCount || 0;
+          return { ...p, salesCount: currentSales + cartItem.quantity };
+        }
+        return p;
+      })
+    );
+    setUserListings(prev =>
+      prev.map(p => {
+        const cartItem = cart.find(item => item.product.id === p.id);
+        if (cartItem) {
+          const currentSales = p.salesCount || 0;
+          return { ...p, salesCount: currentSales + cartItem.quantity };
+        }
+        return p;
+      })
+    );
     setCart([]);
   };
 
@@ -629,6 +677,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
       removeFromCart,
       updateCartQuantity,
       clearCart,
+      checkoutCart,
       incrementViews,
       incrementClicks,
       toggleThemeMode,
