@@ -13,7 +13,6 @@ import {
 } from '@mui/material';
 import { 
   Search as SearchIcon, 
-  TrendingUp as TrendingUpIcon,
   Security as SecurityIcon,
   Bolt as BoltIcon,
   Percent as PercentIcon,
@@ -74,9 +73,6 @@ export default function Home() {
           <div className="absolute bottom-10 right-1/4 translate-x-1/2 translate-y-1/2 w-[350px] h-[350px] bg-brand-pink/5 rounded-full blur-[100px] pointer-events-none"></div>
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center space-y-8">
-            <div className="inline-flex items-center gap-2 bg-slate-100 border border-slate-200/80 rounded-full px-4 py-1.5 text-xs text-brand-violet font-semibold uppercase tracking-wider backdrop-blur-md">
-              <TrendingUpIcon fontSize="small" /> The Future of Commerce is Here
-            </div>
             
             <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight max-w-5xl mx-auto leading-tight text-slate-900">
               Discover, Buy, & Sell Anything in the{' '}
